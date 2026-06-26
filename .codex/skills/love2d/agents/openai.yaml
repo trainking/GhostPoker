@@ -1,0 +1,6 @@
+interface:
+  display_name: "Love2D"
+  short_description: "LÖVE / Love2D 11.x game code guardrails for AI coding agents."
+  default_prompt: "Use the love2d skill to review or edit this LÖVE / Love2D project."
+policy:
+  allow_implicit_invocation: true
