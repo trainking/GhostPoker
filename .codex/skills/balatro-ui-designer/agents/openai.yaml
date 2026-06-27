@@ -1,0 +1,6 @@
+interface:
+  display_name: "Balatro UI Designer"
+  short_description: "Balatro-style Love2D UI patterns."
+  default_prompt: "Use $balatro-ui-designer to design or review this Balatro-style Love2D UI."
+policy:
+  allow_implicit_invocation: true

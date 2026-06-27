@@ -10,8 +10,8 @@ local App = {}
 local NOTO_CJK_FONT_PATH = "assets/fonts/NotoSansCJKsc-Regular.otf"
 local ARK_PIXEL_FONT_PATH = "assets/fonts/ark-pixel-16px-proportional-zh_cn.ttf"
 local FONT_PATHS = {
-    NOTO_CJK_FONT_PATH,
-    ARK_PIXEL_FONT_PATH
+    ARK_PIXEL_FONT_PATH,
+    NOTO_CJK_FONT_PATH
 }
 local FONT_GLYPH_CHECK = "鬼牌中文测试开始游戏规则"
 
@@ -97,6 +97,7 @@ function App:loadFonts()
 
     local function newUiFont(size)
         local font
+        local fallback
 
         if fontData then
             local ok, fontOrError = pcall(love.graphics.newFont, fontData, size)
@@ -113,22 +114,35 @@ function App:loadFonts()
 
         font:setFilter("nearest", "nearest")
 
-        if font.hasGlyphs and not font:hasGlyphs(FONT_GLYPH_CHECK) then
-            self.fontWarning = "当前字体缺少部分中文字符：" .. tostring(fontPath)
+        if fontPath ~= NOTO_CJK_FONT_PATH and love.filesystem.getInfo(NOTO_CJK_FONT_PATH) then
+            local ok, notoData = pcall(love.filesystem.newFileData, NOTO_CJK_FONT_PATH)
+            if ok then
+                local fallbackOk, fallbackOrError = pcall(love.graphics.newFont, notoData, size)
+                if fallbackOk then
+                    fallback = fallbackOrError
+                    fallback:setFilter("nearest", "nearest")
+                end
+            end
         end
 
         if font.setFallbacks then
-            local fallback = love.graphics.newFont(size)
-            pcall(font.setFallbacks, font, fallback)
+            pcall(font.setFallbacks, font, fallback or love.graphics.newFont(size))
+        end
+
+        if font.hasGlyphs and not font:hasGlyphs(FONT_GLYPH_CHECK) then
+            self.fontWarning = "当前字体缺少部分中文字符：" .. tostring(fontPath)
         end
 
         return font
     end
 
     return {
-        title = newUiFont(48),
+        hero = newUiFont(60),
+        title = newUiFont(52),
         subtitle = newUiFont(22),
+        score = newUiFont(26),
         body = newUiFont(18),
+        label = newUiFont(16),
         small = newUiFont(14),
         default = newUiFont(18)
     }

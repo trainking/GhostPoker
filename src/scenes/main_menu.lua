@@ -22,11 +22,11 @@ end
 
 function MainMenu:layout()
     local width, height = self.context.getSize()
-    local buttonW = 260
-    local buttonH = 52
+    local buttonW = math.min(360, width - 96)
+    local buttonH = 54
     local startX = width * 0.5 - buttonW * 0.5
-    local startY = height * 0.52
-    local gap = 14
+    local startY = height * 0.53
+    local gap = 13
 
     self.buttons = {
         {
@@ -36,7 +36,8 @@ function MainMenu:layout()
             y = startY,
             w = buttonW,
             h = buttonH,
-            scene = "table"
+            scene = "table",
+            variant = "primary"
         },
         {
             id = "rules",
@@ -45,7 +46,8 @@ function MainMenu:layout()
             y = startY + (buttonH + gap),
             w = buttonW,
             h = buttonH,
-            scene = "rules"
+            scene = "rules",
+            variant = "secondary"
         },
         {
             id = "gallery",
@@ -54,7 +56,8 @@ function MainMenu:layout()
             y = startY + (buttonH + gap) * 2,
             w = buttonW,
             h = buttonH,
-            scene = "ghost_gallery"
+            scene = "ghost_gallery",
+            variant = "ghost"
         },
         {
             id = "quit",
@@ -62,7 +65,8 @@ function MainMenu:layout()
             x = startX,
             y = startY + (buttonH + gap) * 3,
             w = buttonW,
-            h = buttonH
+            h = buttonH,
+            variant = "danger"
         }
     }
 end
@@ -74,35 +78,38 @@ end
 function MainMenu:draw()
     local theme = self.context.theme
     local width, height = self.context.getSize()
-    local glow = 0.55 + math.sin(self.pulse * 2.0) * 0.12
+    local glow = 0.48 + math.sin(self.pulse * 2.2) * 0.12
+    local titleY = height * 0.12
+    local cardW = 132
+    local cardH = 178
 
-    love.graphics.setColor(theme:color("background"))
-    love.graphics.rectangle("fill", 0, 0, width, height)
+    Components.background(theme, width, height, self.pulse)
 
-    love.graphics.setColor(theme:color("table"))
-    love.graphics.ellipse("fill", width * 0.5, height * 0.56, width * 0.38, height * 0.30)
-    love.graphics.setLineWidth(8)
-    love.graphics.setColor(theme:color("tableEdge"))
-    love.graphics.ellipse("line", width * 0.5, height * 0.56, width * 0.38, height * 0.30)
+    Components.drawGhostCard(theme, width * 0.5 - cardW * 0.5, height * 0.25, cardW, cardH, "鬼牌", {
+        border = "neon_pink",
+        edition = "POLY"
+    })
 
-    Components.drawGhostCard(theme, width * 0.5 - 62, height * 0.24, 124, 170, "鬼牌")
-
-    love.graphics.setFont(theme.fonts.title)
+    love.graphics.setFont(theme:font("title"))
+    love.graphics.setColor(theme:color("neon_pink", 0.18 + glow * 0.18))
+    love.graphics.printf("鬼牌", -2, titleY + 2, width, "center")
+    love.graphics.setColor(theme:color("cyan", 0.18 + glow * 0.16))
+    love.graphics.printf("鬼牌", 2, titleY - 1, width, "center")
     love.graphics.setColor(theme:color("gold"))
-    love.graphics.printf("鬼牌", 0, height * 0.12, width, "center")
+    love.graphics.printf("鬼牌", 0, titleY, width, "center")
 
-    love.graphics.setFont(theme.fonts.subtitle)
-    love.graphics.setColor(theme:color("ghost", glow))
-    love.graphics.printf("四人参与的闹鬼扑克对决", 0, height * 0.205, width, "center")
+    love.graphics.setFont(theme:font("subtitle"))
+    Components.textShadow(theme, "四人参与的闹鬼扑克对决", theme:font("subtitle"), 0, height * 0.205, width, "center", "cyan", 0.92)
 
     local i
     for i = 1, #self.buttons do
         Components.button(theme, self.buttons[i])
     end
 
-    love.graphics.setFont(theme.fonts.small)
-    love.graphics.setColor(theme:color("muted"))
-    love.graphics.printf("F3 调试  |  Esc 返回", 0, height - 32, width, "center")
+    love.graphics.setFont(theme:font("small"))
+    love.graphics.setColor(theme:color("text_secondary"))
+    love.graphics.print("v0.1.0", 24, height - 32)
+    love.graphics.printf("F3 调试  |  Esc 返回", 0, height - 32, width - 24, "right")
 end
 
 function MainMenu:mousepressed(x, y, button)

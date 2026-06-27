@@ -2,33 +2,55 @@ local Card = require("src.gameplay.card")
 
 local CardView = {}
 
-local function suitColor(card, alpha)
-    if card.red then
-        return 0.80, 0.08, 0.13, alpha
-    end
-
-    return 0.08, 0.07, 0.08, alpha
-end
-
-local function setCardColor(r, g, b, alpha, disabled)
+local function setThemeColor(theme, name, alpha, disabled)
     if disabled then
-        love.graphics.setColor(r, g, b, alpha * 0.45)
+        love.graphics.setColor(theme:color(name, (alpha or 1) * 0.42))
         return
     end
 
-    love.graphics.setColor(r, g, b, alpha)
+    love.graphics.setColor(theme:color(name, alpha))
 end
 
-local function drawTextWithShadow(text, x, y, limit, align, r, g, b)
-    love.graphics.setColor(0.10, 0.07, 0.08, 0.34)
+local function setColor(r, g, b, alpha, disabled)
+    if disabled then
+        love.graphics.setColor(r, g, b, (alpha or 1) * 0.42)
+        return
+    end
+
+    love.graphics.setColor(r, g, b, alpha or 1)
+end
+
+local function suitColorName(card)
+    if card.suit == "hearts" then
+        return "red"
+    elseif card.suit == "diamonds" then
+        return "orange"
+    elseif card.suit == "clubs" then
+        return "green"
+    end
+
+    return "blue"
+end
+
+local function suitColor(theme, card, alpha, disabled)
+    local name = suitColorName(card)
+    local r, g, b = theme:color(name, alpha or 1)
+    if disabled then
+        return r, g, b, (alpha or 1) * 0.42
+    end
+    return r, g, b, alpha or 1
+end
+
+local function drawTextWithShadow(theme, text, x, y, limit, align, colorName, disabled)
+    love.graphics.setColor(theme:color("bg_deep", disabled and 0.22 or 0.55))
     love.graphics.printf(text, x + 1, y + 1, limit, align)
-    love.graphics.setColor(r, g, b, 1)
+    setThemeColor(theme, colorName, 1, disabled)
     love.graphics.printf(text, x, y, limit, align)
 end
 
-local function drawSuitIcon(card, cx, cy, size, alpha, disabled)
-    local r, g, b = suitColor(card, alpha)
-    setCardColor(r, g, b, alpha, disabled)
+local function drawSuitIcon(theme, card, cx, cy, size, disabled)
+    local r, g, b, a = suitColor(theme, card, 1, disabled)
+    setColor(r, g, b, a, false)
 
     local suit = card.suit
     if suit == "hearts" then
@@ -67,24 +89,24 @@ local function drawSuitIcon(card, cx, cy, size, alpha, disabled)
 end
 
 local function drawCardBack(theme, x, y, w, h, radius, disabled)
-    setCardColor(0.11, 0.08, 0.13, 1, disabled)
+    setThemeColor(theme, "bg_elevated", 1, disabled)
     love.graphics.rectangle("fill", x, y, w, h, radius, radius)
 
     love.graphics.setLineWidth(3)
-    setCardColor(0.13, 0.86, 0.78, 1, disabled)
+    setThemeColor(theme, "cyan", 1, disabled)
     love.graphics.rectangle("line", x + 5, y + 5, w - 10, h - 10, radius - 2, radius - 2)
 
     local step = math.max(8, w * 0.17)
     local i
     for i = -h, w, step do
-        setCardColor(0.24, 0.16, 0.24, 0.55, disabled)
+        setThemeColor(theme, "purple", 0.34, disabled)
         love.graphics.line(x + i, y + h - 8, x + i + h, y + 8)
     end
 
-    setCardColor(0.95, 0.68, 0.25, 0.95, disabled)
-    love.graphics.circle("line", x + w * 0.5, y + h * 0.46, math.min(w, h) * 0.22)
-    love.graphics.setFont(theme.fonts.small)
-    love.graphics.printf("鬼牌", x + 6, y + h - 28, w - 12, "center")
+    setThemeColor(theme, "gold", 0.90, disabled)
+    love.graphics.circle("line", x + w * 0.5, y + h * 0.43, math.min(w, h) * 0.22)
+    love.graphics.setFont(theme:font("small"))
+    drawTextWithShadow(theme, "鬼牌", x + 6, y + h - 29, w - 12, "center", "text_primary", disabled)
 end
 
 function CardView.draw(theme, card, x, y, w, h, options)
@@ -93,63 +115,58 @@ function CardView.draw(theme, card, x, y, w, h, options)
     local selected = options.selected == true
     local disabled = options.disabled == true
     local faceDown = options.faceDown == true
-    local radius = 8
-    local alpha = disabled and 0.45 or 1
+    local radius = theme.cardRadius or 6
 
     if selected then
-        y = y - 18
+        y = y - 14
     end
 
     love.graphics.push("all")
 
-    love.graphics.setColor(0.02, 0.015, 0.02, disabled and 0.24 or 0.48)
+    love.graphics.setColor(theme:color("bg_deep", disabled and 0.22 or 0.54))
     love.graphics.rectangle("fill", x + 4, y + 5, w, h, radius, radius)
 
     if selected then
-        love.graphics.setLineWidth(5)
-        love.graphics.setColor(theme:color("ghost", 0.62))
-        love.graphics.rectangle("line", x - 4, y - 4, w + 8, h + 8, radius + 4, radius + 4)
+        love.graphics.setLineWidth(4)
+        love.graphics.setColor(theme:color("cyan", 0.50))
+        love.graphics.rectangle("line", x - 5, y - 5, w + 10, h + 10, radius + 5, radius + 5)
         love.graphics.setLineWidth(2)
-        love.graphics.setColor(theme:color("gold", 0.80))
-        love.graphics.rectangle("line", x - 1, y - 1, w + 2, h + 2, radius + 2, radius + 2)
+        love.graphics.setColor(theme:color("gold", 0.95))
+        love.graphics.rectangle("line", x - 2, y - 2, w + 4, h + 4, radius + 2, radius + 2)
     end
 
-    setCardColor(0.98, 0.91, 0.73, 1, disabled)
+    setColor(0.925, 0.875, 0.745, 1, disabled)
     love.graphics.rectangle("fill", x, y, w, h, radius, radius)
 
-    love.graphics.setLineWidth(4)
-    setCardColor(0.12, 0.08, 0.08, 1, disabled)
+    love.graphics.setLineWidth(3)
+    setThemeColor(theme, "bg_deep", 0.95, disabled)
     love.graphics.rectangle("line", x, y, w, h, radius, radius)
 
-    love.graphics.setLineWidth(2)
-    setCardColor(1.00, 0.78, 0.22, 0.88, disabled)
-    love.graphics.rectangle("line", x + 5, y + 5, w - 10, h - 10, radius - 2, radius - 2)
+    love.graphics.setLineWidth(1)
+    setThemeColor(theme, "gold", 0.85, disabled)
+    love.graphics.rectangle("line", x + 5, y + 5, w - 10, h - 10, math.max(1, radius - 2), math.max(1, radius - 2))
 
     if faceDown then
-        drawCardBack(theme, x + 8, y + 8, w - 16, h - 16, 5, disabled)
+        drawCardBack(theme, x + 8, y + 8, w - 16, h - 16, 4, disabled)
         love.graphics.pop()
         return
     end
 
-    local r, g, b = suitColor(card, alpha)
-    love.graphics.setFont(theme.fonts.body)
-    love.graphics.setColor(0.16, 0.10, 0.09, disabled and 0.20 or 0.38)
-    love.graphics.printf(card.rankLabel, x + 8, y + 6, w - 16, "left")
-    setCardColor(r, g, b, alpha, disabled)
-    love.graphics.printf(card.rankLabel, x + 7, y + 5, w - 14, "left")
+    local colorName = suitColorName(card)
+    love.graphics.setFont(theme:font("body"))
+    drawTextWithShadow(theme, card.rankLabel, x + 7, y + 5, w - 14, "left", colorName, disabled)
+    drawSuitIcon(theme, card, x + 16, y + 33, math.min(w, h) * 0.25, disabled)
 
-    drawSuitIcon(card, x + 15, y + 33, math.min(w, h) * 0.28, alpha, disabled)
+    setThemeColor(theme, "bg_panel", 0.11, disabled)
+    love.graphics.rectangle("fill", x + 11, y + h * 0.47, w - 22, h * 0.25, 4, 4)
+    drawSuitIcon(theme, card, x + w * 0.5, y + h * 0.59, math.min(w, h) * 0.35, disabled)
 
-    setCardColor(0.18, 0.12, 0.12, 0.12, disabled)
-    love.graphics.rectangle("fill", x + 11, y + h * 0.49, w - 22, h * 0.23, 6, 6)
-    drawSuitIcon(card, x + w * 0.5, y + h * 0.58, math.min(w, h) * 0.34, alpha, disabled)
+    love.graphics.setFont(theme:font("small"))
+    drawTextWithShadow(theme, Card.display(card), x + 4, y + h - 26, w - 8, "center", colorName, disabled)
 
-    love.graphics.setFont(theme.fonts.body)
     if disabled then
-        setCardColor(r, g, b, alpha, true)
-        love.graphics.printf(Card.display(card), x, y + h - 28, w, "center")
-    else
-        drawTextWithShadow(Card.display(card), x, y + h - 28, w, "center", r, g, b)
+        setThemeColor(theme, "bg_deep", 0.48, false)
+        love.graphics.rectangle("fill", x, y, w, h, radius, radius)
     end
 
     love.graphics.pop()

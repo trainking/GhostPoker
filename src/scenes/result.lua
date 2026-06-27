@@ -5,7 +5,8 @@ local Result = {}
 function Result.new(context)
     local scene = {
         context = context,
-        buttons = {}
+        buttons = {},
+        time = 0
     }
 
     return setmetatable(scene, { __index = Result })
@@ -13,6 +14,7 @@ end
 
 function Result:enter(params)
     self.result = params or self.context.lastResult or {}
+    self.time = 0
     self:layout()
 end
 
@@ -22,27 +24,34 @@ end
 
 function Result:layout()
     local width, height = self.context.getSize()
+    local buttonW = 240
+    local buttonH = 54
+    local y = height * 0.72
+
     self.buttons = {
         {
             id = "again",
             label = "再来一局",
-            x = width * 0.5 - 260,
-            y = height * 0.72,
-            w = 240,
-            h = 54
+            x = width * 0.5 - buttonW - 14,
+            y = y,
+            w = buttonW,
+            h = buttonH,
+            variant = "primary"
         },
         {
             id = "menu",
             label = "主菜单",
-            x = width * 0.5 + 20,
-            y = height * 0.72,
-            w = 240,
-            h = 54
+            x = width * 0.5 + 14,
+            y = y,
+            w = buttonW,
+            h = buttonH,
+            variant = "secondary"
         }
     }
 end
 
 function Result:update(dt)
+    self.time = self.time + dt
 end
 
 function Result:draw()
@@ -51,25 +60,38 @@ function Result:draw()
     local winner = self.result.winnerName or "未知玩家"
     local reason = self.result.reason or "游戏结束"
     local score = self.result.score or 0
+    local panelW = math.min(760, width - 96)
+    local panelH = 360
+    local panelX = width * 0.5 - panelW * 0.5
+    local panelY = height * 0.22
+    local glow = 0.48 + math.sin(self.time * 2.0) * 0.12
 
-    love.graphics.setColor(theme:color("background"))
-    love.graphics.rectangle("fill", 0, 0, width, height)
+    Components.background(theme, width, height, self.time)
 
-    love.graphics.setColor(theme:color("table"))
-    love.graphics.ellipse("fill", width * 0.5, height * 0.48, width * 0.34, height * 0.24)
-
-    love.graphics.setFont(theme.fonts.title)
+    love.graphics.setFont(theme:font("title"))
+    love.graphics.setColor(theme:color("neon_pink", 0.22 + glow * 0.20))
+    love.graphics.printf("RUN COMPLETE", -2, height * 0.105 + 2, width, "center")
     love.graphics.setColor(theme:color("gold"))
-    love.graphics.printf(winner .. " 获胜", 0, height * 0.20, width, "center")
+    love.graphics.printf(winner .. " 获胜", 0, height * 0.10, width, "center")
 
-    love.graphics.setFont(theme.fonts.subtitle)
-    love.graphics.setColor(theme:color("ghost"))
-    love.graphics.printf(reason .. "  |  最终分数 " .. tostring(score), 0, height * 0.33, width, "center")
+    Components.panel(theme, panelX, panelY, panelW, panelH, {
+        fill = "bg_panel",
+        border = "gold",
+        glow = "gold"
+    })
 
-    love.graphics.setFont(theme.fonts.body)
-    love.graphics.setColor(theme:color("text"))
-    love.graphics.printf("最高单回合得分：" .. tostring(self.result.highestScoreGain or 0), 0, height * 0.45, width, "center")
-    love.graphics.printf("最大牌型：" .. tostring(self.result.biggestHand or "无"), 0, height * 0.51, width, "center")
+    love.graphics.setFont(theme:font("subtitle"))
+    Components.textShadow(theme, reason, theme:font("subtitle"), panelX + 30, panelY + 34, panelW - 60, "center", "cyan")
+
+    Components.statPill(theme, panelX + 52, panelY + 104, panelW - 104, 72, "最终分数", tostring(score), "gold")
+
+    local rowY = panelY + 206
+    Components.statPill(theme, panelX + 52, rowY, panelW * 0.5 - 68, 62, "最高单回合", tostring(self.result.highestScoreGain or 0), "blue")
+    Components.statPill(theme, panelX + panelW * 0.5 + 16, rowY, panelW * 0.5 - 68, 62, "最大牌型", tostring(self.result.biggestHand or "无"), "neon_pink")
+
+    love.graphics.setFont(theme:font("small"))
+    love.graphics.setColor(theme:color("text_secondary"))
+    love.graphics.printf("战绩已记录。按 Enter 立即再开一局。", panelX + 40, panelY + panelH - 46, panelW - 80, "center")
 
     local i
     for i = 1, #self.buttons do

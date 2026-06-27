@@ -8,13 +8,15 @@ function Placeholder.new(context, options)
         title = options.title or "场景",
         body = options.body or "",
         nextScene = options.nextScene or "main_menu",
-        buttons = {}
+        buttons = {},
+        time = 0
     }
 
     return setmetatable(scene, { __index = Placeholder })
 end
 
 function Placeholder:enter()
+    self.time = 0
     self:layout()
 end
 
@@ -26,60 +28,69 @@ function Placeholder:layout()
     local width, height = self.context.getSize()
     local buttonW = 240
     local buttonH = 52
-    local y = height * 0.68
+    local y = height * 0.69
 
     self.buttons = {
         {
             id = "next",
             label = "继续",
-            x = width * 0.5 - buttonW - 8,
+            x = width * 0.5 - buttonW - 12,
             y = y,
             w = buttonW,
-            h = buttonH
+            h = buttonH,
+            variant = "primary"
         },
         {
             id = "menu",
             label = "主菜单",
-            x = width * 0.5 + 8,
+            x = width * 0.5 + 12,
             y = y,
             w = buttonW,
-            h = buttonH
+            h = buttonH,
+            variant = "secondary"
         }
     }
 end
 
 function Placeholder:update(dt)
+    self.time = self.time + dt
 end
 
 function Placeholder:draw()
     local theme = self.context.theme
     local width, height = self.context.getSize()
-    local panelW = math.min(720, width - 80)
-    local panelH = 340
+    local panelW = math.min(760, width - 96)
+    local panelH = 350
     local panelX = width * 0.5 - panelW * 0.5
     local panelY = height * 0.5 - panelH * 0.5
 
-    love.graphics.setColor(theme:color("background"))
-    love.graphics.rectangle("fill", 0, 0, width, height)
+    Components.background(theme, width, height, self.time)
+    Components.panel(theme, panelX, panelY, panelW, panelH, {
+        fill = "bg_panel",
+        border = "purple",
+        glow = "purple"
+    })
 
-    Components.panel(theme, panelX, panelY, panelW, panelH)
+    Components.drawGhostCard(theme, panelX + 42, panelY + 78, 92, 128, "待启用", {
+        border = "purple",
+        edition = "SOON"
+    })
 
-    love.graphics.setFont(theme.fonts.title)
-    love.graphics.setColor(theme:color("gold"))
-    love.graphics.printf(self.title, panelX + 24, panelY + 48, panelW - 48, "center")
+    love.graphics.setFont(theme:font("title"))
+    Components.textShadow(theme, self.title, theme:font("title"), panelX + 156, panelY + 56, panelW - 196, "left", "gold")
 
-    love.graphics.setFont(theme.fonts.body)
-    love.graphics.setColor(theme:color("text"))
-    love.graphics.printf(self.body, panelX + 56, panelY + 130, panelW - 112, "center")
+    love.graphics.setFont(theme:font("body"))
+    love.graphics.setColor(theme:color("text_primary"))
+    love.graphics.printf(self.body, panelX + 160, panelY + 138, panelW - 210, "left")
+
+    love.graphics.setFont(theme:font("small"))
+    love.graphics.setColor(theme:color("text_secondary"))
+    love.graphics.printf("占位场景。玩法模块稍后接入。", panelX + 160, panelY + panelH - 56, panelW - 210, "left")
 
     local i
     for i = 1, #self.buttons do
         Components.button(theme, self.buttons[i])
     end
-
-    love.graphics.setFont(theme.fonts.small)
-    love.graphics.setColor(theme:color("muted"))
-    love.graphics.printf("占位场景。玩法模块稍后接入。", 0, height - 32, width, "center")
 end
 
 function Placeholder:mousepressed(x, y, button)
