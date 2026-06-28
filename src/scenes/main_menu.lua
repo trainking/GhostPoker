@@ -98,8 +98,6 @@ function MainMenu:draw()
     love.graphics.setColor(theme:color("gold"))
     love.graphics.printf("鬼牌", 0, titleY, width, "center")
 
-    love.graphics.setFont(theme:font("subtitle"))
-    Components.textShadow(theme, "四人参与的闹鬼扑克对决", theme:font("subtitle"), 0, height * 0.205, width, "center", "cyan", 0.92)
 
     local i
     for i = 1, #self.buttons do
